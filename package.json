@@ -2,7 +2,7 @@
   "name": "haqijonov-commit-ai",
   "displayName": "Haqijonov Commit AI",
   "description": "AI yordamida git commit message yaratuvchi",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "publisher": "haqijonov",
   "icon": "resources/icon.png",
   "license": "MIT",

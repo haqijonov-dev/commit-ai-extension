@@ -1,17 +1,22 @@
 # Change Log
 
+## [0.0.5] - 2026-05-20
+
+### Tuzatildi
+- 0.0.4'da xato yo'qotilgan **stage/preview tanlovi** qaytarildi
+- Endi staged o'zgarish yo'q bo'lsa, foydalanuvchidan tanlov so'raladi (avtomatik majburiy stage qilinmaydi)
+
+### Saqlanadi (0.0.4 dan)
+- Avtomatik `.gitignore` sozlash
+- Git cache tozalash (`node_modules`, `package-lock.json`)
+- Diff hajmi cheklash (50K)
+
 ## [0.0.4] - 2026-05-20
 
 ### Qo'shildi
 - Avtomatik `.gitignore` sozlash (node_modules, package-lock.json, dist, .env, .env.local, .DS_Store)
 - Git cache'dan keraksiz fayllarni avtomatik tozalash
-- `git add .` ni extension ichidan to'g'ridan-to'g'ri ishga tushirish (terminal kerak emas)
 - Diff hajmini tekshirish: 50000 belgidan katta bo'lsa, foydalanuvchidan tasdiq so'ralib trim qilinadi
-
-### O'zgartirildi
-- Ish jarayoni to'liq avtomatik bo'ldi: stage/preview tanlovi olib tashlandi
-- Tugma bosilganda foydalanuvchi qo'shimcha hech narsa qilmaydi — extension hammasini o'zi bajaradi
-- Xato xabarlari aniqroq va batafsil yozildi
 
 ### Tuzatildi
 - node_modules yoki package-lock.json staged bo'lib qolganda "Diff juda katta" xatosi muammosi bartaraf etildi

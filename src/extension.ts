@@ -108,17 +108,6 @@ async function runGenerate(): Promise<void> {
 		// ignore — cache da yo'q edi
 	}
 
-	try {
-		execSync('git add .', {
-			cwd: workspacePath,
-			stdio: 'pipe'
-		});
-	} catch (err) {
-		const message = err instanceof Error ? err.message : String(err);
-		vscode.window.showErrorMessage(`git add qilishda xato: ${message}`);
-		return;
-	}
-
 	const gitExtension = vscode.extensions.getExtension<GitExtension>('vscode.git')?.exports;
 	if (!gitExtension) {
 		vscode.window.showErrorMessage('❌ Git extension topilmadi');
@@ -132,9 +121,8 @@ async function runGenerate(): Promise<void> {
 		return;
 	}
 
-	let diff = await repo.diff(true);
-	if (!diff || diff.trim().length === 0) {
-		vscode.window.showInformationMessage("❌ Commit qilish uchun o'zgarish yo'q");
+	let diff = await resolveDiff(repo, workspacePath);
+	if (!diff) {
 		return;
 	}
 
@@ -185,6 +173,65 @@ async function runGenerate(): Promise<void> {
 
 	repo.inputBox.value = selected.full;
 	vscode.window.showInformationMessage(`✅ Commit message tayyor: ${selected.full}`);
+}
+
+type StageAction = 'stage' | 'preview';
+type StageQuickPickItem = vscode.QuickPickItem & { action: StageAction };
+
+async function resolveDiff(repo: GitRepository, workspacePath: string): Promise<string | undefined> {
+	const stagedDiff = await repo.diff(true);
+	if (stagedDiff && stagedDiff.trim().length > 0) {
+		return stagedDiff;
+	}
+
+	const unstagedDiff = await repo.diff(false);
+	if (!unstagedDiff || unstagedDiff.trim().length === 0) {
+		vscode.window.showInformationMessage("❌ Commit qilish uchun o'zgarish yo'q");
+		return undefined;
+	}
+
+	const items: StageQuickPickItem[] = [
+		{
+			label: '$(check) Hammasini stage qilib generatsiya qilish',
+			description: 'git add . + commit message',
+			action: 'stage'
+		},
+		{
+			label: "$(eye) Faqat ko'rib generatsiya qilish",
+			description: 'Stage qilinmaydi, faqat message yaratiladi',
+			action: 'preview'
+		}
+	];
+
+	const picked = await vscode.window.showQuickPick(items, {
+		placeHolder: "Stage qilingan o'zgarish yo'q. Nima qilamiz?"
+	});
+
+	if (!picked) {
+		return undefined;
+	}
+
+	if (picked.action === 'stage') {
+		try {
+			execSync('git add .', {
+				cwd: workspacePath,
+				stdio: 'pipe'
+			});
+		} catch (err) {
+			const message = err instanceof Error ? err.message : String(err);
+			vscode.window.showErrorMessage(`git add qilishda xato: ${message}`);
+			return undefined;
+		}
+
+		const newStaged = await repo.diff(true);
+		if (!newStaged || newStaged.trim().length === 0) {
+			vscode.window.showErrorMessage('Stage qilingandan keyin diff topilmadi.');
+			return undefined;
+		}
+		return newStaged;
+	}
+
+	return unstagedDiff;
 }
 
 function ensureGitignore(workspacePath: string): void {

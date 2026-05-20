@@ -1,0 +1,109 @@
+{
+  "name": "haqijonov-commit-ai",
+  "displayName": "Haqijonov Commit AI",
+  "description": "AI yordamida git commit message yaratuvchi",
+  "version": "0.0.4",
+  "publisher": "haqijonov",
+  "icon": "resources/icon.png",
+  "license": "MIT",
+  "author": {
+    "name": "haqijonov",
+    "email": "haqijonov@gmail.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/haqijonov-dev/commit-ai-extension.git"
+  },
+  "bugs": {
+    "url": "https://github.com/haqijonov-dev/commit-ai-extension/issues",
+    "email": "haqijonov@gmail.com"
+  },
+  "homepage": "https://github.com/haqijonov-dev/commit-ai-extension#readme",
+  "keywords": [
+    "ai",
+    "commit",
+    "git",
+    "conventional-commits",
+    "commit-message",
+    "generator",
+    "scm",
+    "openai"
+  ],
+  "engines": {
+    "vscode": "^1.84.0"
+  },
+  "categories": [
+    "SCM Providers",
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "icons": {
+      "commit-ai-icon": {
+        "description": "Commit AI custom icon",
+        "default": {
+          "fontPath": "resources/icon.woff",
+          "fontCharacter": "\\E001"
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "commit-ai.generateCommitMessage",
+        "title": "commit-ai",
+        "category": "Generate Commit Message",
+        "icon": "$(commit-ai-icon)"
+      },
+      {
+        "command": "commit-ai.generateCommitMessageHotkey",
+        "title": "Generate Commit Message (Hotkey)"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "commit-ai.generateCommitMessageHotkey",
+        "key": "ctrl+shift+g ctrl+shift+m",
+        "mac": "cmd+shift+g cmd+shift+m"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "commit-ai.generateCommitMessageHotkey",
+          "when": "false"
+        }
+      ],
+      "scm/title": [
+        {
+          "command": "commit-ai.generateCommitMessage",
+          "title": "commit-ai",
+          "group": "navigation"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "pretest": "npm run compile && npm run lint",
+    "lint": "eslint src",
+    "test": "vscode-test"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "22.x",
+    "@types/vscode": "^1.84.0",
+    "@vscode/test-cli": "^0.0.12",
+    "@vscode/test-electron": "^2.5.2",
+    "eslint": "^9.39.3",
+    "potrace": "^2.1.8",
+    "svg2ttf": "^6.1.0",
+    "ttf2woff": "^3.0.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.56.1"
+  }
+}

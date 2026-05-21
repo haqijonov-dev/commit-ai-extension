@@ -1,7 +1,8 @@
 import * as vscode from 'vscode';
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
-import { execSync } from 'child_process';
+import { execFileSync, execSync } from 'child_process';
 
 interface CommitSuggestion {
 	type: string;
@@ -179,13 +180,16 @@ type StageAction = 'stage' | 'preview';
 type StageQuickPickItem = vscode.QuickPickItem & { action: StageAction };
 
 async function resolveDiff(repo: GitRepository, workspacePath: string): Promise<string | undefined> {
-	const stagedDiff = await repo.diff(true);
-	if (stagedDiff && stagedDiff.trim().length > 0) {
+	let stagedDiff = (await safeRepoDiff(repo, true)).trim();
+	if (stagedDiff.length === 0) {
+		stagedDiff = runGitCommand(workspacePath, ['diff', '--cached']).trim();
+	}
+	if (stagedDiff.length > 0) {
 		return stagedDiff;
 	}
 
-	const unstagedDiff = await repo.diff(false);
-	if (!unstagedDiff || unstagedDiff.trim().length === 0) {
+	const status = runGitCommand(workspacePath, ['status', '--porcelain']);
+	if (status.trim().length === 0) {
 		vscode.window.showInformationMessage("❌ Commit qilish uchun o'zgarish yo'q");
 		return undefined;
 	}
@@ -213,7 +217,7 @@ async function resolveDiff(repo: GitRepository, workspacePath: string): Promise<
 
 	if (picked.action === 'stage') {
 		try {
-			execSync('git add .', {
+			execFileSync('git', ['add', '.'], {
 				cwd: workspacePath,
 				stdio: 'pipe'
 			});
@@ -223,15 +227,73 @@ async function resolveDiff(repo: GitRepository, workspacePath: string): Promise<
 			return undefined;
 		}
 
-		const newStaged = await repo.diff(true);
-		if (!newStaged || newStaged.trim().length === 0) {
+		const newStaged = runGitCommand(workspacePath, ['diff', '--cached']);
+		if (newStaged.trim().length === 0) {
 			vscode.window.showErrorMessage('Stage qilingandan keyin diff topilmadi.');
 			return undefined;
 		}
 		return newStaged;
 	}
 
-	return unstagedDiff;
+	return buildPreviewDiff(workspacePath);
+}
+
+async function safeRepoDiff(repo: GitRepository, cached: boolean): Promise<string> {
+	try {
+		return (await repo.diff(cached)) ?? '';
+	} catch {
+		return '';
+	}
+}
+
+function runGitCommand(workspacePath: string, args: string[], allowFailure = false): string {
+	try {
+		const result = execFileSync('git', args, {
+			cwd: workspacePath,
+			encoding: 'utf8',
+			maxBuffer: 50 * 1024 * 1024,
+			stdio: ['ignore', 'pipe', 'pipe']
+		});
+		return result ?? '';
+	} catch (err) {
+		if (allowFailure) {
+			const stdout = (err as { stdout?: Buffer | string }).stdout;
+			if (typeof stdout === 'string') {
+				return stdout;
+			}
+			if (stdout) {
+				return stdout.toString();
+			}
+		}
+		return '';
+	}
+}
+
+function buildPreviewDiff(workspacePath: string): string | undefined {
+	let preview = runGitCommand(workspacePath, ['diff']);
+
+	const untrackedList = runGitCommand(workspacePath, ['ls-files', '--others', '--exclude-standard']);
+	const untrackedFiles = untrackedList
+		.split(/\r?\n/)
+		.map((line) => line.trim())
+		.filter((line) => line.length > 0);
+
+	for (const file of untrackedFiles) {
+		const fileDiff = runGitCommand(
+			workspacePath,
+			['diff', '--no-index', '--', os.devNull, file],
+			true
+		);
+		if (fileDiff.length > 0) {
+			preview += fileDiff;
+		}
+	}
+
+	if (preview.trim().length === 0) {
+		vscode.window.showInformationMessage("❌ O'zgarish topilmadi");
+		return undefined;
+	}
+	return preview;
 }
 
 function ensureGitignore(workspacePath: string): void {

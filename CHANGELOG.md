@@ -1,5 +1,14 @@
 # Change Log
 
+## [0.0.6] - 2026-05-21
+
+### Tuzatildi
+- **Birinchi commit bug'i**: Yangi loyihada (hammasi untracked) ekstensiya "o'zgarishlar yo'q" deb noto'g'ri xato berardi. Endi `git status --porcelain` orqali untracked fayllar ham aniqlanadi
+- **API refresh bug'i**: `git add .` dan keyin VS Code git API'sini kutish o'rniga `git diff --cached` to'g'ridan-to'g'ri CLI'dan o'qiladi — diff darrov tayyor bo'ladi
+
+### Yaxshilandi
+- Preview rejimi endi untracked fayllarni ham ko'rsatadi (`git diff --no-index` orqali)
+
 ## [0.0.5] - 2026-05-20
 
 ### Tuzatildi
